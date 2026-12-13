@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.1](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.14.0...v2.14.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* drop Pillow from manifest requirements ([7ff85da](https://github.com/d0ugal/iDotMatrix-HomeAssistant/commit/7ff85dae47fc21b0698f829371475d9224962c2f))
+
 ## [2.14.0](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.13.1...v2.14.0) (2026-07-31)
 
 
