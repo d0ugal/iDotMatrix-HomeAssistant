@@ -11,4 +11,4 @@ format:
 	$(RUFF) format .
 
 test:
-	uvx --with pillow --with pytest --from pytest pytest -q
+	uvx --with pillow --with tottie --with ephem --with emoji --from pytest pytest -q
