@@ -248,12 +248,23 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
             url = attrs.get("url")
             if path or entity_id or url:
                 await self.do_display_image(
-                    path=path, entity_id=entity_id, url=url, set_default=False
+                    path=path,
+                    entity_id=entity_id,
+                    url=url,
+                    set_default=False,
+                    **self._saved_layout(attrs, "line1", "line2", "position", "fit"),
                 )
         elif mode == DISPLAY_MODE_EMOJI:
             char = attrs.get("char")
             if char:
-                await self.do_display_emoji(char, set_default=False)
+                await self.do_display_emoji(
+                    char, set_default=False, **self._saved_layout(attrs, "line1", "line2")
+                )
+
+    @staticmethod
+    def _saved_layout(attrs: dict, *keys: str) -> dict:
+        """The stored caption and layout arguments, leaving out unset ones."""
+        return {key: attrs[key] for key in keys if attrs.get(key) is not None}
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -378,7 +389,8 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
         cache_key = hashlib.md5(f"{track}|{artist}|{entity_picture or ''}".encode()).hexdigest()
         gif_path = os.path.join(cache_dir, f"{cache_key}.gif")
 
-        if not os.path.exists(gif_path):
+        placeholder_path = None
+        if not os.path.exists(gif_path) or os.path.getsize(gif_path) == 0:
             img = None
             if entity_picture:
                 try:
@@ -403,6 +415,11 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
 
             if img is None:
                 img = PilImage.new("RGB", (SCREEN_SIZE, SCREEN_SIZE), (0, 0, 0))
+                if entity_picture:
+                    # The artwork fetch failed, so don't keep this render: a
+                    # later call should try the artwork again.
+                    with tempfile.NamedTemporaryFile(suffix=".gif", delete=False) as tmp:
+                        gif_path = placeholder_path = tmp.name
 
             def _render_and_cache() -> None:
                 frames_data = render_now_playing_frames(img, track, artist)
@@ -446,7 +463,12 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
             gif_size / 1024,
         )
 
-        if not await self._upload_gif(gif_path):
+        try:
+            ok = await self._upload_gif(gif_path)
+        finally:
+            if placeholder_path:
+                os.remove(placeholder_path)
+        if not ok:
             return
 
         attrs = {
@@ -570,7 +592,13 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
             attrs = {"entity_id": entity_id}
             if set_default and not display_for:
                 self._default_mode = DISPLAY_MODE_IMAGE
-                self._default_attrs = {"entity_id": entity_id}
+                self._default_attrs = {
+                    "entity_id": entity_id,
+                    "line1": line1,
+                    "line2": line2,
+                    "position": position,
+                    "fit": fit,
+                }
 
         elif url is not None:
             # --- remote URL: fetch and display, no caching ---
@@ -621,7 +649,13 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
             attrs = {"url": url}
             if set_default and not display_for:
                 self._default_mode = DISPLAY_MODE_IMAGE
-                self._default_attrs = {"url": url}
+                self._default_attrs = {
+                    "url": url,
+                    "line1": line1,
+                    "line2": line2,
+                    "position": position,
+                    "fit": fit,
+                }
 
         else:
             # --- local file path: cache by mtime ---
@@ -700,7 +734,13 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
             attrs = {"path": path}
             if set_default and not display_for:
                 self._default_mode = DISPLAY_MODE_IMAGE
-                self._default_attrs = {"path": path}
+                self._default_attrs = {
+                    "path": path,
+                    "line1": line1,
+                    "line2": line2,
+                    "position": position,
+                    "fit": fit,
+                }
 
         if display_for:
             self.schedule_revert(display_for)
@@ -816,7 +856,7 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
 
         if set_default and not display_for:
             self._default_mode = DISPLAY_MODE_EMOJI
-            self._default_attrs = {"char": char}
+            self._default_attrs = {"char": char, "line1": line1, "line2": line2}
 
         if display_for:
             self.schedule_revert(display_for)
