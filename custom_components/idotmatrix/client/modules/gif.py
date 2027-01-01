@@ -114,7 +114,7 @@ class Gif:
                 for chunk in data:
                     await self.conn.send(data=chunk)
             return data
-        except BaseException as error:
+        except Exception as error:
             self.logging.error(f"could not upload gif unprocessed: {error}")
             return False
 
@@ -165,7 +165,7 @@ class Gif:
                 )
                 gif_buffer.seek(0)
                 return self._createPayloads(gif_buffer.getvalue(), index=index, interval=interval)
-        except BaseException as error:
+        except Exception as error:
             self.logging.error(f"could not process gif: {error}")
             return None
 
@@ -203,7 +203,7 @@ class Gif:
                         return False
                 self.logging.debug(f"GIF upload complete: {len(data)} chunks sent")
             return data
-        except BaseException as error:
+        except Exception as error:
             self.logging.error(f"could not upload gif processed: {error}")
             return False
 
@@ -245,7 +245,7 @@ class Gif:
             )
             return True
 
-        except BaseException as error:
+        except Exception as error:
             self.logging.error(f"Single GIF upload failed: {error}")
             return False
 
@@ -331,6 +331,6 @@ class Gif:
             self.logging.debug(f"Batch upload complete: {count} GIFs, interval={interval}s")
             return True
 
-        except BaseException as error:
+        except Exception as error:
             self.logging.error(f"Batch upload failed: {error}")
             return False
