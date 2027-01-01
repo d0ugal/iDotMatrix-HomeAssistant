@@ -133,6 +133,9 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
         # Guards against scheduling multiple concurrent reconnect+resync tasks
         self._resync_pending: bool = False
 
+        # One upload at a time: the chunks of two would reach the device mixed
+        self._upload_lock = asyncio.Lock()
+
     # ------------------------------------------------------------------
     # DataUpdateCoordinator
 
@@ -237,7 +240,8 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
         mode = self._default_mode
         attrs = self._default_attrs
         if mode == DISPLAY_MODE_MOON:
-            await self.do_display_moon(set_default=False)
+            tint = attrs.get("tint")
+            await self.do_display_moon(set_default=False, tint=tuple(tint) if tint else None)
         elif mode == DISPLAY_MODE_NOW_PLAYING:
             entity_id = attrs.get("entity_id")
             if entity_id:
@@ -281,6 +285,10 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
         return self.hass.config.path(".storage", "idotmatrix_gif_cache")
 
     async def _upload_gif(self, gif_path: str) -> bool:
+        async with self._upload_lock:
+            return await self._upload_gif_locked(gif_path)
+
+    async def _upload_gif_locked(self, gif_path: str) -> bool:
         from .client.connectionManager import ConnectionManager
         from .client.modules.gif import Gif as IDMGif
 
@@ -346,7 +354,7 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
 
         if set_default and not display_for:
             self._default_mode = DISPLAY_MODE_MOON
-            self._default_attrs = {}
+            self._default_attrs = {"tint": list(tint)} if tint else {}
 
         if display_for:
             self.schedule_revert(display_for)
@@ -951,6 +959,11 @@ class IDotMatrixCoordinator(DataUpdateCoordinator):
         self.async_set_updated_data(self.data or {"connected": False})
 
     async def do_screen_off(self) -> None:
+        # Either would mark the screen as on again. Turning it on shows the
+        # default, which is what they would have ended with.
+        self.cancel_stream()
+        self.cancel_revert()
+
         from .client.modules.common import Common
 
         await Common().screenOff()
