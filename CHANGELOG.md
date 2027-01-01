@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.3](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.14.2...v2.14.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* stop a camera stream as soon as something else is shown ([2a71da9](https://github.com/d0ugal/iDotMatrix-HomeAssistant/commit/2a71da9eeb550ecbbfd5e7b5d05197e523bde836))
+
 ## [2.14.2](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.14.1...v2.14.2) (2027-01-01)
 
 
