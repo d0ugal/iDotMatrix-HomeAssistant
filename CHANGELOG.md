@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.2](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.14.1...v2.14.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* don't cache failed artwork and keep captions on revert ([9edf255](https://github.com/d0ugal/iDotMatrix-HomeAssistant/commit/9edf255edfc8a38e9366c303c7d9b2b9faca4495))
+
 ## [2.14.1](https://github.com/d0ugal/iDotMatrix-HomeAssistant/compare/v2.14.0...v2.14.1) (2026-12-13)
 
 
